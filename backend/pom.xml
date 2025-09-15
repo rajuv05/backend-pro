@@ -11,7 +11,7 @@
     <packaging>jar</packaging>
 
     <name>Attendance System</name>
-    <description>Face Recognition Attendance System using Spring Boot</description>
+    <description>Face Recognition Attendance System using Spring Boot + ArcFace</description>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
@@ -38,18 +38,19 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+
         <!-- Mail -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
 
+        <!-- PostgreSQL -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
-
 
         <!-- Lombok -->
         <dependency>
@@ -58,28 +59,40 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- JavaCPP OpenCV -->
+        <!-- JavaCV (OpenCV + native libs) -->
+        <dependency>
+            <groupId>org.bytedeco</groupId>
+            <artifactId>javacv-platform</artifactId>
+            <version>1.5.10</version>
+        </dependency>
+
+        <!-- OpenCV -->
         <dependency>
             <groupId>org.bytedeco</groupId>
             <artifactId>opencv-platform</artifactId>
             <version>4.9.0-1.5.10</version>
         </dependency>
 
-        <!-- Security Crypto -->
+        <!-- ONNX Runtime -->
+        <dependency>
+            <groupId>org.bytedeco</groupId>
+            <artifactId>onnxruntime-platform</artifactId>
+            <version>1.16.3-1.5.10</version>
+        </dependency>
+
+        <!-- Spring Security Crypto -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
-        <!-- Dev Tools (for hot reload) -->
-        <!-- Dev Tools (for hot reload in development only) -->
+        <!-- Dev Tools -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
-            <scope>compile</scope>
+            <scope>runtime</scope>
             <optional>true</optional>
         </dependency>
-
 
         <!-- Test -->
         <dependency>
@@ -90,6 +103,19 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <includes>
+                    <include>**/*.properties</include>
+                    <include>**/*.yml</include>
+                    <include>**/*.xml</include>
+                    <include>**/*.onnx</include> <!-- ✅ Ensure ONNX model is copied -->
+                    <include>**/*.*</include>    <!-- fallback: copy everything -->
+                </includes>
+            </resource>
+        </resources>
+
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -97,4 +123,5 @@
             </plugin>
         </plugins>
     </build>
+
 </project>

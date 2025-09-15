@@ -1,78 +1,77 @@
 package com.example.attendancesystem.controller;
 
 import com.example.attendancesystem.model.Attendance;
-import com.example.attendancesystem.repository.AttendanceRepository;
+import com.example.attendancesystem.dto.StudentDto;
+import com.example.attendancesystem.service.AttendanceService;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/attendance")
+@CrossOrigin(origins = "*")
 public class AttendanceController {
 
-    private final AttendanceRepository attendanceRepository;
+    private final AttendanceService attendanceService;
 
-    public AttendanceController(AttendanceRepository attendanceRepository) {
-        this.attendanceRepository = attendanceRepository;
+    public AttendanceController(AttendanceService attendanceService) {
+        this.attendanceService = attendanceService;
     }
 
-    // ✅ Mark attendance manually (optional, mostly for testing)
+    // ✅ Mark attendance
     @PostMapping("/mark")
-    public Attendance markAttendance(@RequestParam String name, @RequestParam String rollNo) {
-        Attendance attendance = new Attendance(
-                name,
-                rollNo,
-                LocalDate.now(),
-                LocalTime.now()
-        );
-        return attendanceRepository.save(attendance);
+    public String markAttendance(@RequestParam String name,
+                                 @RequestParam String rollNo,
+                                 @RequestParam String lecture) {
+        Attendance saved = attendanceService.markAttendance(name, rollNo, lecture);
+        if (saved == null) {
+            return "⚠️ Attendance already marked for " + lecture + " today";
+        }
+        return "✅ Attendance marked for " + name + " in " + lecture;
     }
 
-    // ✅ Get today’s attendance for a student
+    // ✅ Get today’s attendance (all lectures)
     @GetMapping("/today/{rollNo}")
     public List<Attendance> getTodayAttendance(@PathVariable String rollNo) {
-        return attendanceRepository.findByRollNoAndDate(rollNo, LocalDate.now());
+        return attendanceService.getTodayAttendance(rollNo);
     }
 
-    // ✅ Get ALL attendance records
-    @GetMapping("/list")
-    public List<Attendance> getAllAttendance() {
-        return attendanceRepository.findAll();
+    // ✅ Get specific lecture today
+    @GetMapping("/{rollNo}/lecture")
+    public List<Attendance> getLectureAttendance(@PathVariable String rollNo,
+                                                 @RequestParam String lecture) {
+        return attendanceService.getLectureAttendance(rollNo, lecture);
     }
 
-    // ✅ Get unique students (name + rollNo)
-    @GetMapping("/students")
-    public List<Map<String, String>> getStudents() {
-        return attendanceRepository.findAll()
-                .stream()
-                .map(a -> Map.of("name", a.getName(), "rollNo", a.getRollNo()))
-                .distinct()
-                .toList();
-    }
-
-    // ✅ Get attendance for a student in a specific month & year
+    // ✅ Get attendance for a month (defaults to current month/year if missing)
     @GetMapping("/{rollNo}")
     public List<Attendance> getMonthlyAttendance(
             @PathVariable String rollNo,
-            @RequestParam int month,
-            @RequestParam int year) {
-        return attendanceRepository.findByRollNoAndMonth(rollNo, month, year);
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year) {
+
+        int finalMonth = (month != null) ? month : LocalDate.now().getMonthValue();
+        int finalYear  = (year != null) ? year  : LocalDate.now().getYear();
+
+        return attendanceService.getMonthlyAttendance(rollNo, finalMonth, finalYear);
     }
 
-    // ✅ Clear attendance for a specific student
+    // ✅ Clear attendance for student
     @DeleteMapping("/clear/{rollNo}")
-    public String clearStudentAttendance(@PathVariable String rollNo) {
-        attendanceRepository.deleteByRollNo(rollNo);
-        return "✅ Attendance cleared for student with rollNo: " + rollNo;
+    public void clearAttendance(@PathVariable String rollNo) {
+        attendanceService.clearAttendance(rollNo);
     }
 
-    // ✅ Clear ALL students' attendance
+    // ✅ Clear all
     @DeleteMapping("/clear-all")
-    public String clearAllAttendance() {
-        attendanceRepository.deleteAll();
-        return "✅ All students' attendance cleared!";
+    public void clearAll() {
+        attendanceService.clearAll();
+    }
+
+    // ✅ NEW: Get all registered students
+    @GetMapping("/students")
+    public List<StudentDto> getAllStudents() {
+        return attendanceService.getAllStudents();
     }
 }

@@ -1,5 +1,6 @@
 target/
+Dockerfile
+.dockerignore
 .git
 .gitignore
-Dockerfile
-README.md
+*.md

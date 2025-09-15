@@ -15,11 +15,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class FaceTrainer {
 
-    public static void main(String[] args) throws IOException {
-        String baseDir = System.getProperty("user.dir") + "/backend/faces";
-        train(baseDir);
-    }
-
     public static void train(String baseDir) throws IOException {
         String facesDir = baseDir + "/training";
         String modelPath = baseDir + "/trainer.yml";
@@ -29,8 +24,10 @@ public class FaceTrainer {
         File[] files = dir.listFiles((d, name) ->
                 name.toLowerCase().endsWith(".jpg") || name.toLowerCase().endsWith(".png")
         );
+
         if (files == null || files.length == 0) {
-            throw new IOException("❌ No training images found in " + facesDir);
+            System.out.println("⚠️ No training images found → skipping training");
+            return; // instead of throwing, just skip
         }
 
         List<Mat> images = new ArrayList<>();
@@ -40,21 +37,15 @@ public class FaceTrainer {
         AtomicInteger nextLabelId = new AtomicInteger(0);
 
         for (File file : files) {
-            // 🔹 Read grayscale directly
             Mat imgGray = opencv_imgcodecs.imread(file.getAbsolutePath(), opencv_imgcodecs.IMREAD_GRAYSCALE);
-
             if (imgGray == null || imgGray.empty()) {
                 System.out.println("⚠ Skipping invalid: " + file.getName());
                 continue;
             }
 
-            // 🔹 Normalize (equalize histogram → better lighting invariance)
             opencv_imgproc.equalizeHist(imgGray, imgGray);
-
-            // 🔹 Resize all faces to fixed size
             opencv_imgproc.resize(imgGray, imgGray, new Size(200, 200));
 
-            // 🔹 Parse filename → RollNo_Name_Count.jpg
             String filename = file.getName().split("\\.")[0];
             String[] parts = filename.split("_", 3);
             if (parts.length < 2) {
@@ -72,7 +63,8 @@ public class FaceTrainer {
         }
 
         if (images.isEmpty()) {
-            throw new IOException("❌ No valid images to train.");
+            System.out.println("⚠️ No valid images to train.");
+            return;
         }
 
         MatVector imagesVector = new MatVector(images.size());
@@ -84,7 +76,6 @@ public class FaceTrainer {
         IntBuffer buf = labelsMat.createBuffer();
         for (int l : labels) buf.put(l);
 
-        // 🔹 Improved LBPH parameters
         LBPHFaceRecognizer recognizer = LBPHFaceRecognizer.create(2, 2, 8, 8, 100);
         recognizer.train(imagesVector, labelsMat);
         recognizer.save(modelPath);

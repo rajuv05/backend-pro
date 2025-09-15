@@ -5,49 +5,40 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
-@Table(
-        name = "attendance",
-        uniqueConstraints = {
-                @UniqueConstraint(columnNames = {"rollNo", "date"}) // ✅ Prevents duplicate attendance for same day
-        }
-)
+@Table(name = "attendance")
 public class Attendance {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private String rollNo;
-
-    @Column(nullable = false)
     private String name;
-
-    @Column(nullable = false)
+    private String rollNo;
     private LocalDate date;
-
-    @Column(nullable = false)
     private LocalTime time;
 
-    // ✅ Default constructor (required by JPA)
+    // ✅ Lecture/Subject name
+    private String lecture;
+
     public Attendance() {}
 
-    // ✅ Convenience constructor
-    public Attendance(String name, String rollNo, LocalDate date, LocalTime time) {
+    public Attendance(String name, String rollNo, LocalDate date, LocalTime time, String lecture) {
         this.name = name;
         this.rollNo = rollNo;
         this.date = date;
         this.time = time;
+        this.lecture = lecture;
     }
 
-    // ✅ Getters & Setters
+    // Getters and Setters
     public Long getId() { return id; }
-
-    public String getRollNo() { return rollNo; }
-    public void setRollNo(String rollNo) { this.rollNo = rollNo; }
+    public void setId(Long id) { this.id = id; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+
+    public String getRollNo() { return rollNo; }
+    public void setRollNo(String rollNo) { this.rollNo = rollNo; }
 
     public LocalDate getDate() { return date; }
     public void setDate(LocalDate date) { this.date = date; }
@@ -55,15 +46,6 @@ public class Attendance {
     public LocalTime getTime() { return time; }
     public void setTime(LocalTime time) { this.time = time; }
 
-    // ✅ ToString
-    @Override
-    public String toString() {
-        return "Attendance{" +
-                "id=" + id +
-                ", rollNo='" + rollNo + '\'' +
-                ", name='" + name + '\'' +
-                ", date=" + date +
-                ", time=" + time +
-                '}';
-    }
+    public String getLecture() { return lecture; }
+    public void setLecture(String lecture) { this.lecture = lecture; }
 }

@@ -1,23 +1,34 @@
-# Use Maven to build the project
-FROM maven:3.9.6-eclipse-temurin-17 AS builder
+# ---- Stage 1: Build ----
+FROM maven:3.9.9-eclipse-temurin-17 AS build
 WORKDIR /app
+
+# Copy Maven files & source
 COPY pom.xml .
 COPY src ./src
+
+# Build Spring Boot JAR (skip tests for faster build)
 RUN mvn clean package -DskipTests
 
-# Use lightweight JDK image for runtime
-FROM eclipse-temurin:17-jdk
+# ---- Stage 2: Run ----
+FROM openjdk:17-jdk-slim
+WORKDIR /app
 
-# Install required native libraries for OpenCV (highgui, x11, gtk, ffmpeg, etc.)
+# Install required native libraries for OpenCV/ONNX
 RUN apt-get update && apt-get install -y \
+    libopencv-dev \
+    libopenblas-dev \
+    libatlas-base-dev \
+    liblapack-dev \
+    libgfortran5 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    libglib2.0-0 \
     libgtk2.0-0 \
-    libcanberra-gtk-module \
-    libx11-6 \
-    ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
-COPY --from=builder /app/target/*.jar app.jar
+# Copy built JAR from build stage
+COPY --from=build /app/target/attendance-system-1.0.0.jar app.jar
 
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

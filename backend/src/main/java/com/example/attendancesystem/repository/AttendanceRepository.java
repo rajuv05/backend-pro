@@ -10,16 +10,15 @@ import java.util.List;
 
 public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
+    // ✅ Find attendance by rollNo and exact date
     List<Attendance> findByRollNoAndDate(String rollNo, LocalDate date);
 
-    // ✅ Safer: use FUNCTION for month/year extraction
-    @Query("SELECT a FROM Attendance a WHERE a.rollNo = :rollNo " +
-            "AND FUNCTION('MONTH', a.date) = :month " +
-            "AND FUNCTION('YEAR', a.date) = :year")
-    List<Attendance> findByRollNoAndMonth(@Param("rollNo") String rollNo,
-                                          @Param("month") int month,
-                                          @Param("year") int year);
-
-    // ✅ Clear attendance by roll number
-    void deleteByRollNo(String rollNo);
+    // ✅ Find attendance by rollNo, month, and year
+    @Query("SELECT a FROM Attendance a " +
+            "WHERE a.rollNo = :rollNo " +
+            "AND MONTH(a.date) = :month " +
+            "AND YEAR(a.date) = :year")
+    List<Attendance> findByRollNoAndMonthAndYear(@Param("rollNo") String rollNo,
+                                                 @Param("month") int month,
+                                                 @Param("year") int year);
 }
